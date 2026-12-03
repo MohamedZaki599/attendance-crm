@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام الحضور والغياب - CRM الموظفين</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --green-bg: #dcfce7;
+      --green-border: #86efac;
+      --green-text: #15803d;
+      --green-solid: #16a34a;
+      --red-bg: #fee2e2;
+      --red-border: #fca5a5;
+      --red-text: #b91c1c;
+      --red-solid: #dc2626;
+      --amber-bg: #fef3c7;
+      --amber-border: #fcd34d;
+      --amber-text: #b45309;
+      --gray-bg: #f1f5f9;
+      --gray-text: #475569;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.14);
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      direction: rtl;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--green-solid);
+      border-color: var(--green-solid);
+      color: #fff;
+    }
+
+    .btn-success:hover {
+      background: #15803d;
+    }
+
+    .btn-danger {
+      background: var(--red-solid);
+      border-color: var(--red-solid);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      background: #b91c1c;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    .btn-icon {
+      padding: 6px 8px;
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      padding: 8px 16px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Month Controls */
+    .month-picker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .month-picker select {
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .kpi-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .kpi-blue { background: var(--primary-soft); color: var(--primary); }
+    .kpi-green { background: var(--green-bg); color: var(--green-text); }
+    .kpi-red { background: var(--red-bg); color: var(--red-text); }
+    .kpi-amber { background: var(--amber-bg); color: var(--amber-text); }
+
+    /* Toolbar & Filters */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-toolbar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-alt);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-input {
+      padding: 7px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      min-width: 210px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .filter-select {
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    /* Brush / Legend */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+
+    .brush-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .brush-btn.active {
+      box-shadow: 0 0 0 2px var(--primary);
+      border-color: var(--primary);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-present { background: var(--green-solid); }
+    .dot-absent { background: var(--red-solid); }
+    .dot-leave { background: #f59e0b; }
+    .dot-empty { background: #cbd5e1; }
+
+    /* Attendance Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    table.att-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.84rem;
+    }
+
+    .att-table th,
+    .att-table td {
+      border-bottom: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .att-table thead th {
+      background: #1e293b;
+      color: #fff;
+      font-weight: 600;
+      padding: 6px 4px;
+      white-space: nowrap;
+    }
+
+    .att-table thead tr.days-row th {
+      background: #0f172a;
+      font-size: 0.82rem;
+    }
+
+    .att-table thead th.day-col-header {
+      min-width: 38px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s;
+    }
+
+    .att-table thead th.day-col-header:hover {
+      background: #334155;
+    }
+
+    .att-table thead th.weekend-col {
+      background: #312e81;
+    }
+
+    .att-table thead th.today-col {
+      background: #2563eb;
+    }
+
+    .day-name {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 500;
+      opacity: 0.9;
+    }
+
+    .day-num {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    /* Sticky Name Column (Right in RTL) */
+    .sticky-name {
+      position: sticky;
+      right: 0;
+      z-index: 3;
+      background: var(--surface);
+      min-width: 185px;
+      max-width: 220px;
+      text-align: right !important;
+      padding: 8px 12px !important;
+      border-left: 2px solid var(--border-strong) !important;
+    }
+
+    thead .sticky-name {
+      z-index: 5;
+      background: #0f172a !important;
+      text-align: right !important;
+    }
+
+    .emp-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .emp-info {
+      min-width: 0;
+    }
+
+    .emp-name {
+      font-weight: 700;
+      color: var(--text);
+      font-size: 0.88rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .emp-meta {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .pill-active {
+      background: var(--green-bg);
+      color: var(--green-text);
+    }
+
+    .pill-ended {
+      background: var(--red-bg);
+      color: var(--red-text);
+    }
+
+    .row-ended td {
+      opacity: 0.75;
+    }
+
+    /* Day cells */
+    .att-cell {
+      padding: 4px 2px;
+      cursor: pointer;
+      user-select: none;
+      min-width: 38px;
+      height: 44px;
+      transition: transform 0.08s, filter 0.1s;
+    }
+
+    .att-cell:hover {
+      filter: brightness(0.95);
+    }
+
+    .cell-box {
+      width: 30px;
+      height: 30px;
+      margin: 0 auto;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      border: 1px solid transparent;
+    }
+
+    .state-empty .cell-box {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+    }
+
+    .state-present .cell-box {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+    }
+
+    .state-absent .cell-box {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-text);
+    }
+
+    .state-leave .cell-box {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber-text);
+    }
+
+    /* Summary columns */
+    .sum-col {
+      min-width: 66px;
+      padding: 6px 8px !important;
+      font-weight: 700;
+      background: var(--surface-alt);
+    }
+
+    .sum-present { color: var(--green-text); }
+    .sum-absent { color: var(--red-text); }
+    .sum-leave { color: var(--amber-text); }
+
+    /* CRM Directory Table */
+    .crm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .crm-table th,
+    .crm-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+
+    .crm-table th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .crm-table tr:hover td {
+      background: #f8fafc;
+    }
+
+    .helper-note {
+      padding: 10px 16px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      font-size: 1.3rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 2px 6px;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group label {
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .form-control {
+      padding: 8px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      .sticky-name {
+        min-width: 145px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <path d="M9 16l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>نظام الحضور والغياب - CRM الموظفين</h1>
+          <p>متابعة يومية، إجمالي الشهر، وإدارة الموظفين النشطين والمنتهية خدمتهم</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-primary" id="btnAddEmployee">
+          <span>+ إضافة موظف جديد</span>
+        </button>
+        <button type="button" class="btn btn-success" id="btnExportCsv" title="تصدير جدول الشهر الحالي لبرنامج Excel">
+          <span>تصدير Excel (CSV)</span>
+        </button>
+        <button type="button" class="btn" id="btnBackupJson" title="تحميل نسخة احتياطية كاملة">
+          <span>نسخة احتياطية</span>
+        </button>
+        <button type="button" class="btn" id="btnRestoreJson" title="استعادة نسخة احتياطية">
+          <span>استعادة</span>
+        </button>
+        <input type="file" id="fileRestoreInput" accept=".json" class="hidden" />
+      </div>
+    </header>
+
+    <!-- View Tabs & Month Selector -->
+    <div class="tabs-bar">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" id="tabAttendance" data-tab="attendance">
+          <span>جدول الحضور الشهري</span>
+        </button>
+        <button type="button" class="tab-btn" id="tabEmployees" data-tab="employees">
+          <span>إدارة الموظفين (CRM)</span>
+        </button>
+      </div>
+
+      <div class="month-picker" id="monthPickerBox">
+        <button type="button" class="btn btn-sm" id="btnPrevMonth" title="الشهر السابق">&#9654;</button>
+        <select id="selectMonth" aria-label="اختر الشهر"></select>
+        <select id="selectYear" aria-label="اختر السنة"></select>
+        <button type="button" class="btn btn-sm" id="btnNextMonth" title="الشهر التالي">&#9664;</button>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid" aria-label="ملخص الشهر">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">الموظفون النشطون</div>
+          <div class="kpi-value" id="kpiActiveCount">0</div>
+          <div class="kpi-sub" id="kpiEndedSub">منتهي العمل: 0</div>
+        </div>
+        <div class="kpi-badge kpi-blue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">إجمالي أيام الحضور</div>
+          <div class="kpi-value" id="kpiPresentTotal">0</div>
+          <div class="kpi-sub" id="kpiMonthLabel1">للشهر المحدد</div>
+        </div>
+        <div class="kpi-badge kpi-green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">إجمالي أيام الغياب</div>
+          <div class="kpi-value" id="kpiAbsentTotal">0</div>
+          <div class="kpi-sub" id="kpiLeaveSub">إجازات: 0</div>
+        </div>
+        <div class="kpi-badge kpi-red">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">نسبة الالتزام بالحضور</div>
+          <div class="kpi-value" id="kpiRate">0%</div>
+          <div class="kpi-sub">من الأيام المسجلة</div>
+        </div>
+        <div class="kpi-badge kpi-amber">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 20V10"></path>
+            <path d="M18 20V4"></path>
+            <path d="M6 20v-4"></path>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 1: Monthly Attendance Sheet -->
+    <section class="panel" id="viewAttendance">
+      <div class="panel-toolbar">
+        <div class="filter-group">
+          <input type="text" class="search-input" id="searchInput" placeholder="ابحث باسم الموظف أو القسم..." />
+          <select class="filter-select" id="statusFilter">
+            <option value="active">النشطون فقط (على رأس العمل)</option>
+            <option value="all">جميع الموظفين (النشط والمنتهي)</option>
+            <option value="ended">منتهي العمل لديه فقط</option>
+          </select>
+        </div>
+
+        <div class="legend-bar">
+          <span style="color: var(--text-muted); font-weight: 600;">وضع التحديد السريع:</span>
+          <button type="button" class="brush-btn active" data-brush="cycle" title="الضغط يبدل بين الحالات بالترتيب">
+            <span>تبديل تلقائي</span>
+          </button>
+          <button type="button" class="brush-btn" data-brush="P">
+            <span class="dot dot-present"></span><span>حضور</span>
+          </button>
+          <button type="button" class="brush-btn" data-brush="A">
+            <span class="dot dot-absent"></span><span>غياب</span>
+          </button>
+          <button type="button" class="brush-btn" data-brush="L">
+            <span class="dot dot-leave"></span><span>إجازة</span>
+          </button>
+          <button type="button" class="brush-btn" data-brush="">
+            <span class="dot dot-empty"></span><span>مسح</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="att-table" id="attendanceTable"></table>
+      </div>
+
+      <div class="helper-note">
+        <span>تلميح: اضغط على أي خلية لتسجيل الحضور (أخضر) أو الغياب (أحمر). كما يمكنك الضغط على <strong>رقم اليوم في الأعلى</strong> لتحديد اليوم لجميع الموظفين النشطين دفعة واحدة.</span>
+        <span id="saveStatusText">يتم الحفظ تلقائياً في المتصفح</span>
+      </div>
+    </section>
+
+    <!-- View 2: Employees CRM Directory -->
+    <section class="panel hidden" id="viewEmployees">
+      <div class="panel-toolbar">
+        <div class="filter-group">
+          <input type="text" class="search-input" id="crmSearchInput" placeholder="ابحث في سجل الموظفين..." />
+          <select class="filter-select" id="crmStatusFilter">
+            <option value="all">جميع الموظفين</option>
+            <option value="active">النشطون فقط</option>
+            <option value="ended">تم انتهاء العمل لديهم</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnAddEmployee2">+ موظف جديد</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="crm-table" id="crmTable"></table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Add / Edit Employee Modal -->
+  <div class="modal-backdrop" id="employeeModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">إضافة موظف جديد</h3>
+        <button type="button" class="modal-close" id="btnCloseModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="employeeForm">
+        <div class="modal-body">
+          <input type="hidden" id="empIdField" />
+          <div class="form-group">
+            <label for="empNameField">اسم الموظف *</label>
+            <input type="text" id="empNameField" class="form-control" required placeholder="مثال: أحمد محمود" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="empRoleField">الوظيفة / القسم</label>
+              <input type="text" id="empRoleField" class="form-control" placeholder="مثال: مبيعات / محاسبة" />
+            </div>
+            <div class="form-group">
+              <label for="empPhoneField">رقم الهاتف</label>
+              <input type="text" id="empPhoneField" class="form-control" placeholder="01xxxxxxxxx" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="empStatusField">حالة العمل</label>
+              <select id="empStatusField" class="form-control">
+                <option value="active">نشط (على رأس العمل)</option>
+                <option value="ended">تم انتهاء العمل لديه</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="empJoinDateField">تاريخ التعيين</label>
+              <input type="date" id="empJoinDateField" class="form-control" />
+            </div>
+          </div>
+          <div class="form-group hidden" id="endDateGroup">
+            <label for="empEndDateField">تاريخ انتهاء العمل</label>
+            <input type="date" id="empEndDateField" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label for="empNotesField">ملاحظات</label>
+            <input type="text" id="empNotesField" class="form-control" placeholder="أي ملاحظات إضافية عن الموظف..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger hidden" id="btnDeleteEmployee" style="margin-left: auto;">حذف نهائي</button>
+          <button type="button" class="btn" id="btnCancelModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveEmployee">حفظ البيانات</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Day Bulk Action Modal -->
+  <div class="modal-backdrop" id="dayBulkModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width: 380px;">
+      <div class="modal-header">
+        <h3 id="dayBulkTitle">تحديد يوم كامل</h3>
+        <button type="button" class="modal-close" id="btnCloseBulkModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.9rem; color: var(--text-muted);" id="dayBulkDesc">
+          اختر الحالة لتطبيقها على جميع الموظفين النشطين في هذا اليوم:
+        </p>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button type="button" class="btn btn-success" data-bulk-val="P">الكل حضور (✓)</button>
+          <button type="button" class="btn btn-danger" data-bulk-val="A">الكل غياب (✗)</button>
+          <button type="button" class="btn" style="background: var(--amber-bg); color: var(--amber-text); border-color: var(--amber-border);" data-bulk-val="L">الكل إجازة</button>
+          <button type="button" class="btn" data-bulk-val="">مسح اليوم</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div class="modal-backdrop" id="confirmDeleteModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width: 380px;">
+      <div class="modal-header">
+        <h3>تأكيد الحذف</h3>
+        <button type="button" class="modal-close" id="btnCloseDeleteModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.9rem;" id="confirmDeleteMsg">هل أنت متأكد من حذف هذا الموظف وسجله نهائياً؟ (يمكنك بدلاً من ذلك تغيير حالته إلى "تم انتهاء العمل لديه" للاحتفاظ بسجله).</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btnCancelDelete">تراجع</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDelete">نعم، احذف</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'company_attendance_crm_v1';
+
+      var ARABIC_MONTHS = [
+        'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+        'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+      ];
+
+      var ARABIC_DAYS = [
+        'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'
+      ];
+
+      var now = new Date();
+      var state = {
+        year: now.getFullYear(),
+        month: now.getMonth() + 1, // 1..12
+        activeTab: 'attendance',
+        brush: 'cycle',
+        search: '',
+        statusFilter: 'active',
+        crmSearch: '',
+        crmStatusFilter: 'all',
+        employees: [],
+        attendance: {} // key: "YYYY-MM" -> { empId: { "1": "P", "5": "A" } }
+      };
+
+      var pendingBulkDay = null;
+      var pendingDeleteId = null;
+
+      function createSeedData() {
+        var y = now.getFullYear();
+        var m = now.getMonth() + 1;
+        var ym = formatYearMonth(y, m);
+
+        var emps = [
+          {
+            id: 'emp_1',
+            name: 'سهيلة',
+            role: 'موظفة',
+            phone: '',
+            status: 'active',
+            joinDate: y + '-01-01',
+            endDate: '',
+            notes: ''
+          },
+          {
+            id: 'emp_2',
+            name: 'نشوي نادي',
+            role: 'موظفة',
+            phone: '',
+            status: 'active',
+            joinDate: y + '-01-01',
+            endDate: '',
+            notes: ''
+          },
+          {
+            id: 'emp_3',
+            name: 'محمد',
+            role: 'موظف',
+            phone: '',
+            status: 'active',
+            joinDate: y + '-01-01',
+            endDate: '',
+            notes: ''
+          }
+        ];
+
+        var att = {};
+        att[ym] = {
+          emp_1: { '1': 'P', '2': 'P', '3': 'P' },
+          emp_2: { '1': 'P', '2': 'P', '3': 'P' },
+          emp_3: { '1': 'P', '2': 'P', '3': 'A' }
+        };
+
+        return {
+          employees: emps,
+          attendance: att
+        };
+      }
+
+      function loadData() {
+        var loaded = null;
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            loaded = JSON.parse(raw);
+          }
+        } catch (e) {
+          loaded = null;
+        }
+
+        if (loaded && Array.isArray(loaded.employees)) {
+          state.employees = loaded.employees;
+          state.attendance = loaded.attendance || {};
+        } else {
+          var seed = createSeedData();
+          state.employees = seed.employees;
+          state.attendance = seed.attendance;
+          saveData();
+        }
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            employees: state.employees,
+            attendance: state.attendance
+          }));
+          var el = document.getElementById('saveStatusText');
+          if (el) {
+            var d = new Date();
+            var hh = String(d.getHours()).padStart(2, '0');
+            var mm = String(d.getMinutes()).padStart(2, '0');
+            el.textContent = 'تم الحفظ تلقائياً (' + hh + ':' + mm + ')';
+          }
+        } catch (e) {
+          showToast('تعذر الحفظ التلقائي في المتصفح');
+        }
+      }
+
+      function formatYearMonth(y, m) {
+        return y + '-' + (m < 10 ? '0' + m : String(m));
+      }
+
+      function getDaysInMonth(y, m) {
+        return new Date(y, m, 0).getDate();
+      }
+
+      function getDayOfWeek(y, m, d) {
+        return new Date(y, m - 1, d).getDay(); // 0=Sun..6=Sat
+      }
+
+      function getMonthRecord(ym) {
+        if (!state.attendance[ym]) {
+          state.attendance[ym] = {};
+        }
+        return state.attendance[ym];
+      }
+
+      function getEmpDayStatus(ym, empId, day) {
+        var mRec = state.attendance[ym];
+        if (!mRec || !mRec[empId]) return '';
+        return mRec[empId][String(day)] || '';
+      }
+
+      function setEmpDayStatus(ym, empId, day, val) {
+        var mRec = getMonthRecord(ym);
+        if (!mRec[empId]) {
+          mRec[empId] = {};
+        }
+        if (!val) {
+          delete mRec[empId][String(day)];
+        } else {
+          mRec[empId][String(day)] = val;
+        }
+      }
+
+      function computeEmpMonthStats(ym, empId, daysCount) {
+        var present = 0;
+        var absent = 0;
+        var leave = 0;
+        for (var d = 1; d <= daysCount; d++) {
+          var s = getEmpDayStatus(ym, empId, d);
+          if (s === 'P') present++;
+          else if (s === 'A') absent++;
+          else if (s === 'L') leave++;
+        }
+        var marked = present + absent;
+        var rate = marked > 0 ? Math.round((present / marked) * 100) : 0;
+        return { present: present, absent: absent, leave: leave, rate: rate };
+      }
+
+      function showToast(msg) {
+        var t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(function () {
+          t.classList.remove('show');
+        }, 2600);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function initMonthYearSelects() {
+        var selM = document.getElementById('selectMonth');
+        var selY = document.getElementById('selectYear');
+        selM.innerHTML = '';
+        for (var i = 1; i <= 12; i++) {
+          var opt = document.createElement('option');
+          opt.value = String(i);
+          opt.textContent = 'شهر ' + i + ' - ' + ARABIC_MONTHS[i - 1];
+          if (i === state.month) opt.selected = true;
+          selM.appendChild(opt);
+        }
+
+        selY.innerHTML = '';
+        var startY = now.getFullYear() - 2;
+        var endY = now.getFullYear() + 2;
+        for (var y = startY; y <= endY; y++) {
+          var optY = document.createElement('option');
+          optY.value = String(y);
+          optY.textContent = String(y);
+          if (y === state.year) optY.selected = true;
+          selY.appendChild(optY);
+        }
+      }
+
+      function updateMonthSelectValues() {
+        document.getElementById('selectMonth').value = String(state.month);
+        document.getElementById('selectYear').value = String(state.year);
+      }
+
+      function renderKPIs() {
+        var activeCount = 0;
+        var endedCount = 0;
+        for (var i = 0; i < state.employees.length; i++) {
+          if (state.employees[i].status === 'ended') endedCount++;
+          else activeCount++;
+        }
+
+        var ym = formatYearMonth(state.year, state.month);
+        var daysCount = getDaysInMonth(state.year, state.month);
+        var totalP = 0;
+        var totalA = 0;
+        var totalL = 0;
+
+        for (var j = 0; j < state.employees.length; j++) {
+          var emp = state.employees[j];
+          var st = computeEmpMonthStats(ym, emp.id, daysCount);
+          totalP += st.present;
+          totalA += st.absent;
+          totalL += st.leave;
+        }
+
+        var totalMarked = totalP + totalA;
+        var rate = totalMarked > 0 ? Math.round((totalP / totalMarked) * 100) : 0;
+
+        document.getElementById('kpiActiveCount').textContent = String(activeCount);
+        document.getElementById('kpiEndedSub').textContent = 'منتهي العمل: ' + endedCount;
+        document.getElementById('kpiPresentTotal').textContent = String(totalP);
+        document.getElementById('kpiAbsentTotal').textContent = String(totalA);
+        document.getElementById('kpiLeaveSub').textContent = 'إجازات: ' + totalL;
+        document.getElementById('kpiRate').textContent = rate + '%';
+        document.getElementById('kpiMonthLabel1').textContent =
+          'شهر ' + state.month + ' (' + ARABIC_MONTHS[state.month - 1] + ' ' + state.year + ')';
+      }
+
+      function getFilteredEmployees(searchStr, statusF) {
+        var q = (searchStr || '').trim().toLowerCase();
+        var list = [];
+        for (var i = 0; i < state.employees.length; i++) {
+          var e = state.employees[i];
+          if (statusF === 'active' && e.status === 'ended') continue;
+          if (statusF === 'ended' && e.status !== 'ended') continue;
+          if (q) {
+            var hay = (e.name + ' ' + (e.role || '') + ' ' + (e.phone || '')).toLowerCase();
+            if (hay.indexOf(q) === -1) continue;
+          }
+          list.push(e);
+        }
+        return list;
+      }
+
+      function renderAttendanceTable() {
+        var table = document.getElementById('attendanceTable');
+        var ym = formatYearMonth(state.year, state.month);
+        var daysCount = getDaysInMonth(state.year, state.month);
+        var list = getFilteredEmployees(state.search, state.statusFilter);
+
+        var isCurrentMonth = (state.year === now.getFullYear() && state.month === (now.getMonth() + 1));
+        var todayDay = now.getDate();
+
+        var html = '<thead><tr class="days-row">';
+        html += '<th class="sticky-name">اسم الموظف</th>';
+
+        for (var d = 1; d <= daysCount; d++) {
+          var dow = getDayOfWeek(state.year, state.month, d);
+          var dayName = ARABIC_DAYS[dow];
+          var cls = 'day-col-header';
+          if (dow === 5 || dow === 6) cls += ' weekend-col';
+          if (isCurrentMonth && d === todayDay) cls += ' today-col';
+          html += '<th class="' + cls + '" data-day-header="' + d + '" title="اضغط لتحديد اليوم للجميع">' +
+            '<span class="day-name">' + dayName + '</span>' +
+            '<span class="day-num">' + d + '</span>' +
+            '</th>';
+        }
+
+        html += '<th class="sum-col" style="background:#14532d;">حضور</th>';
+        html += '<th class="sum-col" style="background:#7f1d1d;">غياب</th>';
+        html += '<th class="sum-col" style="background:#78350f;">إجازة</th>';
+        html += '<th class="sum-col" style="background:#1e293b;">النسبة</th>';
+        html += '</tr></thead><tbody>';
+
+        if (list.length === 0) {
+          html += '<tr><td colspan="' + (daysCount + 5) + '" class="empty-state">' +
+            'لا يوجد موظفون مطابقون للبحث أو الفلتر الحالي. اضغط على "+ إضافة موظف جديد" لإضافة موظفين.' +
+            '</td></tr>';
+        } else {
+          for (var i = 0; i < list.length; i++) {
+            var emp = list[i];
+            var isEnded = emp.status === 'ended';
+            var stats = computeEmpMonthStats(ym, emp.id, daysCount);
+
+            html += '<tr class="' + (isEnded ? 'row-ended' : '') + '">';
+            html += '<td class="sticky-name">' +
+              '<div class="emp-cell">' +
+                '<div class="emp-info">' +
+                  '<div class="emp-name">' + escapeHtml(emp.name) + '</div>' +
+                  '<div class="emp-meta">' +
+                    '<span class="status-pill ' + (isEnded ? 'pill-ended' : 'pill-active') + '">' +
+                      (isEnded ? 'منتهي العمل' : 'نشط') +
+                    '</span>' +
+                    (emp.role ? '<span>' + escapeHtml(emp.role) + '</span>' : '') +
+                  '</div>' +
+                '</div>' +
+                '<button type="button" class="btn btn-sm btn-icon" data-edit-emp="' + emp.id + '" title="تعديل بيانات الموظف">&#9998;</button>' +
+              '</div>' +
+            '</td>';
+
+            for (var day = 1; day <= daysCount; day++) {
+              var val = getEmpDayStatus(ym, emp.id, day);
+              var cellClass = 'att-cell ';
+              var symbol = '—';
+              if (val === 'P') {
+                cellClass += 'state-present';
+                symbol = '✓';
+              } else if (val === 'A') {
+                cellClass += 'state-absent';
+                symbol = '✗';
+              } else if (val === 'L') {
+                cellClass += 'state-leave';
+                symbol = 'ج';
+              } else {
+                cellClass += 'state-empty';
+              }
+              html += '<td class="' + cellClass + '" data-emp="' + emp.id + '" data-day="' + day + '">' +
+                '<div class="cell-box">' + symbol + '</div>' +
+              '</td>';
+            }
+
+            html += '<td class="sum-col sum-present">' + stats.present + '</td>';
+            html += '<td class="sum-col sum-absent">' + stats.absent + '</td>';
+            html += '<td class="sum-col sum-leave">' + stats.leave + '</td>';
+            html += '<td class="sum-col">' + stats.rate + '%</td>';
+            html += '</tr>';
+          }
+        }
+
+        html += '</tbody>';
+        table.innerHTML = html;
+      }
+
+      function renderCrmTable() {
+        var table = document.getElementById('crmTable');
+        var list = getFilteredEmployees(state.crmSearch, state.crmStatusFilter);
+        var ym = formatYearMonth(state.year, state.month);
+        var daysCount = getDaysInMonth(state.year, state.month);
+
+        var html = '<thead><tr>' +
+          '<th>الاسم</th>' +
+          '<th>الوظيفة / القسم</th>' +
+          '<th>رقم الهاتف</th>' +
+          '<th>الحالة</th>' +
+          '<th>تاريخ التعيين / الانتهاء</th>' +
+          '<th>حضور الشهر (' + state.month + ')</th>' +
+          '<th>غياب الشهر (' + state.month + ')</th>' +
+          '<th>ملاحظات</th>' +
+          '<th>إجراءات</th>' +
+          '</tr></thead><tbody>';
+
+        if (list.length === 0) {
+          html += '<tr><td colspan="9" class="empty-state">لا يوجد موظفون في هذا العرض.</td></tr>';
+        } else {
+          for (var i = 0; i < list.length; i++) {
+            var e = list[i];
+            var isEnded = e.status === 'ended';
+            var st = computeEmpMonthStats(ym, e.id, daysCount);
+            var datesText = (e.joinDate || '—');
+            if (isEnded && e.endDate) {
+              datesText += ' ← ' + e.endDate;
+            }
+
+            html += '<tr>' +
+              '<td><strong>' + escapeHtml(e.name) + '</strong></td>' +
+              '<td>' + escapeHtml(e.role || '—') + '</td>' +
+              '<td>' + escapeHtml(e.phone || '—') + '</td>' +
+              '<td><span class="status-pill ' + (isEnded ? 'pill-ended' : 'pill-active') + '">' +
+                (isEnded ? 'تم انتهاء العمل لديه' : 'نشط (على رأس العمل)') +
+              '</span></td>' +
+              '<td>' + escapeHtml(datesText) + '</td>' +
+              '<td style="color:var(--green-text); font-weight:700;">' + st.present + ' يوم</td>' +
+              '<td style="color:var(--red-text); font-weight:700;">' + st.absent + ' يوم</td>' +
+              '<td>' + escapeHtml(e.notes || '—') + '</td>' +
+              '<td>' +
+                '<div style="display:flex; gap:6px;">' +
+                  '<button type="button" class="btn btn-sm" data-edit-emp="' + e.id + '">تعديل</button>' +
+                  '<button type="button" class="btn btn-sm" data-toggle-status="' + e.id + '">' +
+                    (isEnded ? 'إعادة للعمل' : 'إنهاء العمل') +
+                  '</button>' +
+                '</div>' +
+              '</td>' +
+              '</tr>';
+          }
+        }
+
+        html += '</tbody>';
+        table.innerHTML = html;
+      }
+
+      function renderAll() {
+        renderKPIs();
+        renderAttendanceTable();
+        renderCrmTable();
+      }
+
+      function nextCycleStatus(cur) {
+        if (!cur) return 'P';
+        if (cur === 'P') return 'A';
+        if (cur === 'A') return 'L';
+        return '';
+      }
+
+      function openEmployeeModal(empId) {
+        var modal = document.getElementById('employeeModal');
+        var title = document.getElementById('modalTitle');
+        var delBtn = document.getElementById('btnDeleteEmployee');
+        var endGroup = document.getElementById('endDateGroup');
+
+        if (empId) {
+          var emp = null;
+          for (var i = 0; i < state.employees.length; i++) {
+            if (state.employees[i].id === empId) { emp = state.employees[i]; break; }
+          }
+          if (!emp) return;
+          title.textContent = 'تعديل بيانات الموظف';
+          document.getElementById('empIdField').value = emp.id;
+          document.getElementById('empNameField').value = emp.name;
+          document.getElementById('empRoleField').value = emp.role || '';
+          document.getElementById('empPhoneField').value = emp.phone || '';
+          document.getElementById('empStatusField').value = emp.status || 'active';
+          document.getElementById('empJoinDateField').value = emp.joinDate || '';
+          document.getElementById('empEndDateField').value = emp.endDate || '';
+          document.getElementById('empNotesField').value = emp.notes || '';
+          endGroup.classList.toggle('hidden', emp.status !== 'ended');
+          delBtn.classList.remove('hidden');
+        } else {
+          title.textContent = 'إضافة موظف جديد';
+          document.getElementById('empIdField').value = '';
+          document.getElementById('empNameField').value = '';
+          document.getElementById('empRoleField').value = '';
+          document.getElementById('empPhoneField').value = '';
+          document.getElementById('empStatusField').value = 'active';
+          document.getElementById('empJoinDateField').value = now.toISOString().slice(0, 10);
+          document.getElementById('empEndDateField').value = '';
+          document.getElementById('empNotesField').value = '';
+          endGroup.classList.add('hidden');
+          delBtn.classList.add('hidden');
+        }
+
+        modal.classList.add('open');
+        document.getElementById('empNameField').focus();
+      }
+
+      function closeEmployeeModal() {
+        document.getElementById('employeeModal').classList.remove('open');
+      }
+
+      function exportCsv() {
+        var ym = formatYearMonth(state.year, state.month);
+        var daysCount = getDaysInMonth(state.year, state.month);
+        var list = getFilteredEmployees(state.search, state.statusFilter);
+
+        var headers = ['الاسم', 'الوظيفة', 'الحالة'];
+        for (var d = 1; d <= daysCount; d++) {
+          var dow = ARABIC_DAYS[getDayOfWeek(state.year, state.month, d)];
+          headers.push(dow + ' ' + d);
+        }
+        headers.push('إجمالي الحضور', 'إجمالي الغياب', 'إجمالي الإجازات', 'نسبة الحضور');
+
+        var rows = [headers];
+        for (var i = 0; i < list.length; i++) {
+          var emp = list[i];
+          var stats = computeEmpMonthStats(ym, emp.id, daysCount);
+          var row = [
+            emp.name,
+            emp.role || '',
+            emp.status === 'ended' ? 'منتهي العمل' : 'نشط'
+          ];
+          for (var day = 1; day <= daysCount; day++) {
+            var s = getEmpDayStatus(ym, emp.id, day);
+            row.push(s === 'P' ? 'حضور' : s === 'A' ? 'غياب' : s === 'L' ? 'إجازة' : '');
+          }
+          row.push(stats.present, stats.absent, stats.leave, stats.rate + '%');
+          rows.push(row);
+        }
+
+        var csvContent = '\uFEFF' + rows.map(function (r) {
+          return r.map(function (cell) {
+            var text = String(cell).replace(/"/g, '""');
+            return '"' + text + '"';
+          }).join(',');
+        }).join('\r\n');
+
+        var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'الحضور_والغياب_' + ym + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('تم تصدير ملف Excel بنجاح');
+      }
+
+      function exportBackupJson() {
+        var dataStr = JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          employees: state.employees,
+          attendance: state.attendance
+        }, null, 2);
+        var blob = new Blob([dataStr], { type: 'application/json;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'نسخة_احتياطية_الحضور_' + now.toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('تم تحميل النسخة الاحتياطية');
+      }
+
+      // Event Listeners
+      document.getElementById('tabAttendance').addEventListener('click', function () {
+        state.activeTab = 'attendance';
+        this.classList.add('active');
+        document.getElementById('tabEmployees').classList.remove('active');
+        document.getElementById('viewAttendance').classList.remove('hidden');
+        document.getElementById('viewEmployees').classList.add('hidden');
+      });
+
+      document.getElementById('tabEmployees').addEventListener('click', function () {
+        state.activeTab = 'employees';
+        this.classList.add('active');
+        document.getElementById('tabAttendance').classList.remove('active');
+        document.getElementById('viewEmployees').classList.remove('hidden');
+        document.getElementById('viewAttendance').classList.add('hidden');
+      });
+
+      document.getElementById('selectMonth').addEventListener('change', function () {
+        state.month = parseInt(this.value, 10);
+        renderAll();
+      });
+
+      document.getElementById('selectYear').addEventListener('change', function () {
+        state.year = parseInt(this.value, 10);
+        renderAll();
+      });
+
+      document.getElementById('btnPrevMonth').addEventListener('click', function () {
+        state.month--;
+        if (state.month < 1) {
+          state.month = 12;
+          state.year--;
+        }
+        updateMonthSelectValues();
+        renderAll();
+      });
+
+      document.getElementById('btnNextMonth').addEventListener('click', function () {
+        state.month++;
+        if (state.month > 12) {
+          state.month = 1;
+          state.year++;
+        }
+        updateMonthSelectValues();
+        renderAll();
+      });
+
+      document.getElementById('searchInput').addEventListener('input', function () {
+        state.search = this.value;
+        renderAttendanceTable();
+      });
+
+      document.getElementById('statusFilter').addEventListener('change', function () {
+        state.statusFilter = this.value;
+        renderAttendanceTable();
+      });
+
+      document.getElementById('crmSearchInput').addEventListener('input', function () {
+        state.crmSearch = this.value;
+        renderCrmTable();
+      });
+
+      document.getElementById('crmStatusFilter').addEventListener('change', function () {
+        state.crmStatusFilter = this.value;
+        renderCrmTable();
+      });
+
+      // Brush buttons
+      var brushBtns = document.querySelectorAll('[data-brush]');
+      for (var b = 0; b < brushBtns.length; b++) {
+        brushBtns[b].addEventListener('click', function () {
+          state.brush = this.getAttribute('data-brush');
+          for (var k = 0; k < brushBtns.length; k++) {
+            brushBtns[k].classList.remove('active');
+          }
+          this.classList.add('active');
+        });
+      }
+
+      // Table click delegation
+      document.getElementById('attendanceTable').addEventListener('click', function (e) {
+        var editBtn = e.target.closest('[data-edit-emp]');
+        if (editBtn) {
+          openEmployeeModal(editBtn.getAttribute('data-edit-emp'));
+          return;
+        }
+
+        var dayHeader = e.target.closest('[data-day-header]');
+        if (dayHeader) {
+          pendingBulkDay = parseInt(dayHeader.getAttribute('data-day-header'), 10);
+          var dowName = ARABIC_DAYS[getDayOfWeek(state.year, state.month, pendingBulkDay)];
+          document.getElementById('dayBulkTitle').textContent =
+            'تحديد يوم ' + dowName + ' ' + pendingBulkDay + ' ' + ARABIC_MONTHS[state.month - 1];
+          document.getElementById('dayBulkModal').classList.add('open');
+          return;
+        }
+
+        var cell = e.target.closest('td.att-cell');
+        if (cell) {
+          var empId = cell.getAttribute('data-emp');
+          var day = parseInt(cell.getAttribute('data-day'), 10);
+          var ym = formatYearMonth(state.year, state.month);
+          var cur = getEmpDayStatus(ym, empId, day);
+          var nextVal = state.brush === 'cycle' ? nextCycleStatus(cur) : state.brush;
+          setEmpDayStatus(ym, empId, day, nextVal);
+          saveData();
+          renderAll();
+        }
+      });
+
+      // CRM table click delegation
+      document.getElementById('crmTable').addEventListener('click', function (e) {
+        var editBtn = e.target.closest('[data-edit-emp]');
+        if (editBtn) {
+          openEmployeeModal(editBtn.getAttribute('data-edit-emp'));
+          return;
+        }
+
+        var toggleBtn = e.target.closest('[data-toggle-status]');
+        if (toggleBtn) {
+          var id = toggleBtn.getAttribute('data-toggle-status');
+          for (var i = 0; i < state.employees.length; i++) {
+            if (state.employees[i].id === id) {
+              if (state.employees[i].status === 'ended') {
+                state.employees[i].status = 'active';
+                state.employees[i].endDate = '';
+                showToast('تمت إعادة الموظف إلى حالة نشط');
+              } else {
+                state.employees[i].status = 'ended';
+                state.employees[i].endDate = new Date().toISOString().slice(0, 10);
+                showToast('تم تحديث الحالة إلى: منتهي العمل');
+              }
+              saveData();
+              renderAll();
+              break;
+            }
+          }
+        }
+      });
+
+      // Bulk modal buttons
+      var bulkBtns = document.querySelectorAll('[data-bulk-val]');
+      for (var j = 0; j < bulkBtns.length; j++) {
+        bulkBtns[j].addEventListener('click', function () {
+          if (pendingBulkDay === null) return;
+          var val = this.getAttribute('data-bulk-val');
+          var ym = formatYearMonth(state.year, state.month);
+          for (var i = 0; i < state.employees.length; i++) {
+            var emp = state.employees[i];
+            if (emp.status !== 'ended') {
+              setEmpDayStatus(ym, emp.id, pendingBulkDay, val);
+            }
+          }
+          saveData();
+          renderAll();
+          document.getElementById('dayBulkModal').classList.remove('open');
+          showToast('تم تحديث اليوم لجميع الموظفين النشطين');
+        });
+      }
+
+      document.getElementById('btnCloseBulkModal').addEventListener('click', function () {
+        document.getElementById('dayBulkModal').classList.remove('open');
+      });
+
+      // Employee modal events
+      document.getElementById('btnAddEmployee').addEventListener('click', function () {
+        openEmployeeModal(null);
+      });
+      document.getElementById('btnAddEmployee2').addEventListener('click', function () {
+        openEmployeeModal(null);
+      });
+      document.getElementById('btnCloseModal').addEventListener('click', closeEmployeeModal);
+      document.getElementById('btnCancelModal').addEventListener('click', closeEmployeeModal);
+
+      document.getElementById('empStatusField').addEventListener('change', function () {
+        var isEnded = this.value === 'ended';
+        document.getElementById('endDateGroup').classList.toggle('hidden', !isEnded);
+        if (isEnded && !document.getElementById('empEndDateField').value) {
+          document.getElementById('empEndDateField').value = new Date().toISOString().slice(0, 10);
+        }
+      });
+
+      document.getElementById('employeeForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = document.getElementById('empIdField').value;
+        var name = document.getElementById('empNameField').value.trim();
+        if (!name) return;
+
+        var empObj = {
+          id: id || ('emp_' + Date.now()),
+          name: name,
+          role: document.getElementById('empRoleField').value.trim(),
+          phone: document.getElementById('empPhoneField').value.trim(),
+          status: document.getElementById('empStatusField').value,
+          joinDate: document.getElementById('empJoinDateField').value,
+          endDate: document.getElementById('empStatusField').value === 'ended'
+            ? document.getElementById('empEndDateField').value
+            : '',
+          notes: document.getElementById('empNotesField').value.trim()
+        };
+
+        if (id) {
+          for (var i = 0; i < state.employees.length; i++) {
+            if (state.employees[i].id === id) {
+              state.employees[i] = empObj;
+              break;
+            }
+          }
+          showToast('تم تحديث بيانات الموظف');
+        } else {
+          state.employees.push(empObj);
+          showToast('تمت إضافة الموظف بنجاح');
+        }
+
+        saveData();
+        closeEmployeeModal();
+        renderAll();
+      });
+
+      // Delete flow
+      document.getElementById('btnDeleteEmployee').addEventListener('click', function () {
+        pendingDeleteId = document.getElementById('empIdField').value;
+        if (!pendingDeleteId) return;
+        document.getElementById('confirmDeleteModal').classList.add('open');
+      });
+
+      document.getElementById('btnCloseDeleteModal').addEventListener('click', function () {
+        document.getElementById('confirmDeleteModal').classList.remove('open');
+      });
+      document.getElementById('btnCancelDelete').addEventListener('click', function () {
+        document.getElementById('confirmDeleteModal').classList.remove('open');
+      });
+
+      document.getElementById('btnConfirmDelete').addEventListener('click', function () {
+        if (!pendingDeleteId) return;
+        state.employees = state.employees.filter(function (e) {
+          return e.id !== pendingDeleteId;
+        });
+        var yms = Object.keys(state.attendance);
+        for (var i = 0; i < yms.length; i++) {
+          if (state.attendance[yms[i]]) {
+            delete state.attendance[yms[i]][pendingDeleteId];
+          }
+        }
+        pendingDeleteId = null;
+        document.getElementById('confirmDeleteModal').classList.remove('open');
+        closeEmployeeModal();
+        saveData();
+        renderAll();
+        showToast('تم حذف الموظف نهائياً');
+      });
+
+      // Export & Backup
+      document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+      document.getElementById('btnBackupJson').addEventListener('click', exportBackupJson);
+
+      document.getElementById('btnRestoreJson').addEventListener('click', function () {
+        document.getElementById('fileRestoreInput').click();
+      });
+
+      document.getElementById('fileRestoreInput').addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var parsed = JSON.parse(ev.target.result);
+            if (!parsed || !Array.isArray(parsed.employees)) {
+              showToast('ملف النسخة الاحتياطية غير صالح');
+              return;
+            }
+            state.employees = parsed.employees;
+            state.attendance = parsed.attendance || {};
+            saveData();
+            renderAll();
+            showToast('تمت استعادة البيانات بنجاح');
+          } catch (err) {
+            showToast('تعذر قراءة الملف');
+          }
+        };
+        reader.readAsText(file);
+        this.value = '';
+      });
+
+      // Init
+      loadData();
+      initMonthYearSelects();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
