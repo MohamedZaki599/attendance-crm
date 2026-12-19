@@ -807,6 +807,9 @@
         <button type="button" class="tab-btn" id="tabEmployees" data-tab="employees">
           <span>إدارة الموظفين (CRM)</span>
         </button>
+        <button type="button" class="tab-btn" id="tabPayroll" data-tab="payroll">
+          <span>الرواتب والخصومات</span>
+        </button>
       </div>
 
       <div class="month-picker" id="monthPickerBox">
@@ -938,6 +941,43 @@
         <table class="crm-table" id="crmTable"></table>
       </div>
     </section>
+
+    <!-- View 3: Payroll -->
+    <section class="panel hidden" id="viewPayroll">
+      <div class="panel-toolbar">
+        <div>
+          <strong>الرواتب والخصومات</strong>
+          <div class="kpi-sub" id="payrollMonthLabel"></div>
+        </div>
+        <button type="button" class="btn btn-success btn-sm" id="btnExportPayroll">تصدير كشف الرواتب (CSV)</button>
+      </div>
+      <div class="panel-toolbar">
+        <form id="payrollDeductionForm" class="filter-group">
+          <select class="filter-select" id="deductionEmployee" required aria-label="الموظف"></select>
+          <select class="filter-select" id="deductionType" aria-label="نوع الخصم">
+            <option value="half-day">خصم نصف يوم</option>
+            <option value="hours">خصم بالساعات</option>
+          </select>
+          <input type="number" class="filter-select" id="deductionQuantity" min="1" step="1" value="1" required placeholder="أنصاف الأيام" aria-label="عدد أنصاف الأيام" style="width: 120px;" />
+          <input type="text" class="search-input" id="deductionNote" placeholder="سبب الخصم (اختياري)" />
+          <button type="submit" class="btn btn-primary btn-sm">إضافة الخصم</button>
+        </form>
+      </div>
+      <div class="helper-note">
+        <span>أجر اليوم = الراتب الشهري ÷ أيام الشهر. الغياب المسجل (✗) يخصم، والإجازة (ج) مدفوعة ولا تخصم. لتحديد إجازة مدفوعة للجميع، استخدم تحديد اليوم من جدول الحضور واختر «الكل إجازة».</span>
+        <span>خصم الساعات يعتمد على ساعات الدوام المحددة لكل موظف.</span>
+      </div>
+      <div class="helper-note" id="payrollTotals"></div>
+      <div class="table-wrap">
+        <table class="crm-table" id="payrollTable"></table>
+      </div>
+      <div class="panel-toolbar">
+        <strong>الخصومات الإضافية لهذا الشهر</strong>
+      </div>
+      <div class="table-wrap">
+        <table class="crm-table" id="deductionsTable"></table>
+      </div>
+    </section>
   </div>
 
   <!-- Add / Edit Employee Modal -->
@@ -975,6 +1015,16 @@
             <div class="form-group">
               <label for="empJoinDateField">تاريخ التعيين</label>
               <input type="date" id="empJoinDateField" class="form-control" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="empSalaryField">الراتب الشهري</label>
+              <input type="number" id="empSalaryField" class="form-control" min="0" step="0.01" value="0" required />
+            </div>
+            <div class="form-group">
+              <label for="empWorkHoursField">ساعات الدوام اليومية *</label>
+              <input type="number" id="empWorkHoursField" class="form-control" min="0.25" max="24" step="0.25" required />
             </div>
           </div>
           <div class="form-group hidden" id="endDateGroup">
@@ -1061,7 +1111,8 @@
         crmSearch: '',
         crmStatusFilter: 'all',
         employees: [],
-        attendance: {} // key: "YYYY-MM" -> { empId: { "1": "P", "5": "A" } }
+        attendance: {}, // key: "YYYY-MM" -> { empId: { "1": "P", "5": "A" } }
+        payroll: {} // key: "YYYY-MM" -> [{ id, employeeId, type, quantity, note }]
       };
 
       var pendingBulkDay = null;
@@ -1078,6 +1129,7 @@
             name: 'سهيلة',
             role: 'موظفة',
             phone: '',
+            salary: 0,
             status: 'active',
             joinDate: y + '-01-01',
             endDate: '',
@@ -1088,6 +1140,7 @@
             name: 'نشوي نادي',
             role: 'موظفة',
             phone: '',
+            salary: 0,
             status: 'active',
             joinDate: y + '-01-01',
             endDate: '',
@@ -1098,6 +1151,7 @@
             name: 'محمد',
             role: 'موظف',
             phone: '',
+            salary: 0,
             status: 'active',
             joinDate: y + '-01-01',
             endDate: '',
@@ -1114,7 +1168,8 @@
 
         return {
           employees: emps,
-          attendance: att
+          attendance: att,
+          payroll: {}
         };
       }
 
@@ -1132,10 +1187,14 @@
         if (loaded && Array.isArray(loaded.employees)) {
           state.employees = loaded.employees;
           state.attendance = loaded.attendance || {};
+          state.payroll = loaded.payroll && typeof loaded.payroll === 'object' && !Array.isArray(loaded.payroll)
+            ? loaded.payroll
+            : {};
         } else {
           var seed = createSeedData();
           state.employees = seed.employees;
           state.attendance = seed.attendance;
+          state.payroll = seed.payroll;
           saveData();
         }
       }
@@ -1144,7 +1203,8 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             employees: state.employees,
-            attendance: state.attendance
+            attendance: state.attendance,
+            payroll: state.payroll
           }));
           var el = document.getElementById('saveStatusText');
           if (el) {
@@ -1208,6 +1268,55 @@
         var marked = present + absent;
         var rate = marked > 0 ? Math.round((present / marked) * 100) : 0;
         return { present: present, absent: absent, leave: leave, rate: rate };
+      }
+
+      function getPayrollDeductions(ym) {
+        if (!Array.isArray(state.payroll[ym])) {
+          state.payroll[ym] = [];
+        }
+        return state.payroll[ym];
+      }
+
+      function calculatePayroll(emp, ym, daysCount) {
+        var stats = computeEmpMonthStats(ym, emp.id, daysCount);
+        var salary = Math.max(0, Number(emp.salary) || 0);
+        var workHours = getEmployeeWorkHours(emp);
+        var dailyRate = salary / daysCount;
+        var absenceDeduction = dailyRate * stats.absent;
+        var additionalDeduction = 0;
+        var deductions = getPayrollDeductions(ym);
+
+        for (var i = 0; i < deductions.length; i++) {
+          var deduction = deductions[i];
+          if (deduction.employeeId !== emp.id) continue;
+          var quantity = Number(deduction.quantity);
+          if (!Number.isFinite(quantity) || quantity <= 0) continue;
+          if (deduction.type === 'half-day') {
+            additionalDeduction += dailyRate * 0.5 * quantity;
+          } else if (deduction.type === 'hours' && workHours > 0) {
+            additionalDeduction += (dailyRate / workHours) * quantity;
+          }
+        }
+
+        var totalDeduction = absenceDeduction + additionalDeduction;
+        return {
+          stats: stats,
+          salary: salary,
+          workHours: workHours,
+          absenceDeduction: absenceDeduction,
+          additionalDeduction: additionalDeduction,
+          totalDeduction: totalDeduction,
+          netSalary: Math.max(0, salary - totalDeduction)
+        };
+      }
+
+      function getEmployeeWorkHours(emp) {
+        var hours = Number(emp.workHours);
+        return Number.isFinite(hours) && hours > 0 && hours <= 24 ? hours : 0;
+      }
+
+      function formatMoney(value) {
+        return (Number(value) || 0).toFixed(2);
       }
 
       function showToast(msg) {
@@ -1409,6 +1518,7 @@
           '<th>رقم الهاتف</th>' +
           '<th>الحالة</th>' +
           '<th>تاريخ التعيين / الانتهاء</th>' +
+          '<th>الراتب الشهري</th>' +
           '<th>حضور الشهر (' + state.month + ')</th>' +
           '<th>غياب الشهر (' + state.month + ')</th>' +
           '<th>ملاحظات</th>' +
@@ -1416,7 +1526,7 @@
           '</tr></thead><tbody>';
 
         if (list.length === 0) {
-          html += '<tr><td colspan="9" class="empty-state">لا يوجد موظفون في هذا العرض.</td></tr>';
+          html += '<tr><td colspan="10" class="empty-state">لا يوجد موظفون في هذا العرض.</td></tr>';
         } else {
           for (var i = 0; i < list.length; i++) {
             var e = list[i];
@@ -1435,6 +1545,7 @@
                 (isEnded ? 'تم انتهاء العمل لديه' : 'نشط (على رأس العمل)') +
               '</span></td>' +
               '<td>' + escapeHtml(datesText) + '</td>' +
+              '<td>' + formatMoney(e.salary) + '</td>' +
               '<td style="color:var(--green-text); font-weight:700;">' + st.present + ' يوم</td>' +
               '<td style="color:var(--red-text); font-weight:700;">' + st.absent + ' يوم</td>' +
               '<td>' + escapeHtml(e.notes || '—') + '</td>' +
@@ -1454,10 +1565,113 @@
         table.innerHTML = html;
       }
 
+      function renderPayroll() {
+        var ym = formatYearMonth(state.year, state.month);
+        var daysCount = getDaysInMonth(state.year, state.month);
+        var employeeSelect = document.getElementById('deductionEmployee');
+        var selectedEmployee = employeeSelect.value;
+        var employeeOptions = '<option value="">اختر الموظف</option>';
+        var payrollRows = [];
+        var totalSalary = 0;
+        var totalDeduction = 0;
+        var totalNet = 0;
+
+        for (var i = 0; i < state.employees.length; i++) {
+          var emp = state.employees[i];
+          employeeOptions += '<option value="' + escapeHtml(emp.id) + '">' + escapeHtml(emp.name) + '</option>';
+          var payroll = calculatePayroll(emp, ym, daysCount);
+          payrollRows.push({ employee: emp, payroll: payroll });
+          totalSalary += payroll.salary;
+          totalDeduction += payroll.totalDeduction;
+          totalNet += payroll.netSalary;
+        }
+
+        employeeSelect.innerHTML = employeeOptions;
+        if (selectedEmployee && state.employees.some(function (emp) { return emp.id === selectedEmployee; })) {
+          employeeSelect.value = selectedEmployee;
+        }
+
+        document.getElementById('payrollMonthLabel').textContent =
+          'كشف شهر ' + ARABIC_MONTHS[state.month - 1] + ' ' + state.year;
+        document.getElementById('payrollTotals').innerHTML =
+          '<span>إجمالي الرواتب الأساسية: <strong>' + formatMoney(totalSalary) + '</strong></span>' +
+          '<span>إجمالي الخصومات: <strong>' + formatMoney(totalDeduction) + '</strong></span>' +
+          '<span>صافي الرواتب: <strong>' + formatMoney(totalNet) + '</strong></span>';
+
+        var table = document.getElementById('payrollTable');
+        var html = '<thead><tr>' +
+          '<th>الموظف</th><th>ساعات الدوام يوميًا</th><th>الراتب الشهري</th><th>الغياب</th><th>الإجازة المدفوعة</th>' +
+          '<th>خصم الغياب</th><th>الخصومات الإضافية</th><th>إجمالي الخصم</th><th>صافي الراتب</th>' +
+          '</tr></thead><tbody>';
+
+        if (payrollRows.length === 0) {
+          html += '<tr><td colspan="9" class="empty-state">لا يوجد موظفون في النظام.</td></tr>';
+        } else {
+          for (var rowIndex = 0; rowIndex < payrollRows.length; rowIndex++) {
+            var row = payrollRows[rowIndex];
+            var entry = row.payroll;
+            html += '<tr>' +
+              '<td><strong>' + escapeHtml(row.employee.name) + '</strong></td>' +
+              '<td>' + (entry.workHours ? entry.workHours : 'غير محدد') + '</td>' +
+              '<td>' + formatMoney(entry.salary) + '</td>' +
+              '<td style="color:var(--red-text); font-weight:700;">' + entry.stats.absent + ' يوم</td>' +
+              '<td style="color:var(--green-text); font-weight:700;">' + entry.stats.leave + ' يوم</td>' +
+              '<td>' + formatMoney(entry.absenceDeduction) + '</td>' +
+              '<td>' + formatMoney(entry.additionalDeduction) + '</td>' +
+              '<td style="color:var(--red-text); font-weight:700;">' + formatMoney(entry.totalDeduction) + '</td>' +
+              '<td style="color:var(--green-text); font-weight:700;">' + formatMoney(entry.netSalary) + '</td>' +
+              '</tr>';
+          }
+        }
+        table.innerHTML = html + '</tbody>';
+
+        var deductions = getPayrollDeductions(ym);
+        var deductionTable = document.getElementById('deductionsTable');
+        var deductionsHtml = '<thead><tr><th>الموظف</th><th>نوع الخصم</th><th>الكمية</th><th>السبب</th><th>قيمة الخصم</th><th>إجراء</th></tr></thead><tbody>';
+        var shownDeductions = 0;
+        for (var deductionIndex = 0; deductionIndex < deductions.length; deductionIndex++) {
+          var item = deductions[deductionIndex];
+          var targetEmployee = null;
+          for (var empIndex = 0; empIndex < state.employees.length; empIndex++) {
+            if (state.employees[empIndex].id === item.employeeId) {
+              targetEmployee = state.employees[empIndex];
+              break;
+            }
+          }
+          if (!targetEmployee) continue;
+
+          var targetPayroll = calculatePayroll(targetEmployee, ym, daysCount);
+          var quantity = Number(item.quantity) || 0;
+          var itemWorkHours = getEmployeeWorkHours(targetEmployee);
+          var itemAmount = item.type === 'half-day'
+            ? (targetPayroll.salary / daysCount) * 0.5 * quantity
+            : item.type === 'hours'
+              ? itemWorkHours > 0
+                ? (targetPayroll.salary / daysCount / itemWorkHours) * quantity
+                : null
+              : 0;
+          var unitLabel = item.type === 'half-day' ? 'نصف يوم' : 'ساعة';
+          deductionsHtml += '<tr>' +
+            '<td>' + escapeHtml(targetEmployee.name) + '</td>' +
+            '<td>' + unitLabel + '</td>' +
+            '<td>' + quantity + '</td>' +
+            '<td>' + escapeHtml(item.note || '—') + '</td>' +
+            '<td>' + (itemAmount === null ? 'حدد ساعات الدوام للموظف' : formatMoney(itemAmount)) + '</td>' +
+            '<td><button type="button" class="btn btn-danger btn-sm" data-delete-deduction="' + escapeHtml(item.id) + '">حذف</button></td>' +
+            '</tr>';
+          shownDeductions++;
+        }
+        if (shownDeductions === 0) {
+          deductionsHtml += '<tr><td colspan="6" class="empty-state">لا توجد خصومات إضافية مسجلة لهذا الشهر.</td></tr>';
+        }
+        deductionTable.innerHTML = deductionsHtml + '</tbody>';
+      }
+
       function renderAll() {
         renderKPIs();
         renderAttendanceTable();
         renderCrmTable();
+        renderPayroll();
       }
 
       function nextCycleStatus(cur) {
@@ -1484,6 +1698,8 @@
           document.getElementById('empNameField').value = emp.name;
           document.getElementById('empRoleField').value = emp.role || '';
           document.getElementById('empPhoneField').value = emp.phone || '';
+          document.getElementById('empSalaryField').value = Number(emp.salary) || 0;
+          document.getElementById('empWorkHoursField').value = getEmployeeWorkHours(emp) || '';
           document.getElementById('empStatusField').value = emp.status || 'active';
           document.getElementById('empJoinDateField').value = emp.joinDate || '';
           document.getElementById('empEndDateField').value = emp.endDate || '';
@@ -1496,6 +1712,8 @@
           document.getElementById('empNameField').value = '';
           document.getElementById('empRoleField').value = '';
           document.getElementById('empPhoneField').value = '';
+          document.getElementById('empSalaryField').value = '0';
+          document.getElementById('empWorkHoursField').value = '';
           document.getElementById('empStatusField').value = 'active';
           document.getElementById('empJoinDateField').value = now.toISOString().slice(0, 10);
           document.getElementById('empEndDateField').value = '';
@@ -1560,11 +1778,52 @@
         showToast('تم تصدير ملف Excel بنجاح');
       }
 
+      function exportPayrollCsv() {
+        var ym = formatYearMonth(state.year, state.month);
+        var daysCount = getDaysInMonth(state.year, state.month);
+        var rows = [[
+          'اسم الموظف', 'الراتب الشهري', 'أيام الغياب', 'أيام الإجازة المدفوعة',
+          'خصم الغياب', 'الخصومات الإضافية', 'إجمالي الخصم', 'صافي الراتب'
+        ]];
+
+        for (var i = 0; i < state.employees.length; i++) {
+          var emp = state.employees[i];
+          var payroll = calculatePayroll(emp, ym, daysCount);
+          rows.push([
+            emp.name,
+            formatMoney(payroll.salary),
+            payroll.stats.absent,
+            payroll.stats.leave,
+            formatMoney(payroll.absenceDeduction),
+            formatMoney(payroll.additionalDeduction),
+            formatMoney(payroll.totalDeduction),
+            formatMoney(payroll.netSalary)
+          ]);
+        }
+
+        var csvContent = '\uFEFF' + rows.map(function (row) {
+          return row.map(function (cell) {
+            return '"' + String(cell).replace(/"/g, '""') + '"';
+          }).join(',');
+        }).join('\r\n');
+        var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'كشف_الرواتب_' + ym + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('تم تصدير كشف الرواتب بنجاح');
+      }
+
       function exportBackupJson() {
         var dataStr = JSON.stringify({
           exportedAt: new Date().toISOString(),
           employees: state.employees,
-          attendance: state.attendance
+          attendance: state.attendance,
+          payroll: state.payroll
         }, null, 2);
         var blob = new Blob([dataStr], { type: 'application/json;charset=utf-8;' });
         var url = URL.createObjectURL(blob);
@@ -1583,16 +1842,92 @@
         state.activeTab = 'attendance';
         this.classList.add('active');
         document.getElementById('tabEmployees').classList.remove('active');
+        document.getElementById('tabPayroll').classList.remove('active');
         document.getElementById('viewAttendance').classList.remove('hidden');
         document.getElementById('viewEmployees').classList.add('hidden');
+        document.getElementById('viewPayroll').classList.add('hidden');
       });
 
       document.getElementById('tabEmployees').addEventListener('click', function () {
         state.activeTab = 'employees';
         this.classList.add('active');
         document.getElementById('tabAttendance').classList.remove('active');
+        document.getElementById('tabPayroll').classList.remove('active');
         document.getElementById('viewEmployees').classList.remove('hidden');
         document.getElementById('viewAttendance').classList.add('hidden');
+        document.getElementById('viewPayroll').classList.add('hidden');
+      });
+
+      document.getElementById('tabPayroll').addEventListener('click', function () {
+        state.activeTab = 'payroll';
+        this.classList.add('active');
+        document.getElementById('tabAttendance').classList.remove('active');
+        document.getElementById('tabEmployees').classList.remove('active');
+        document.getElementById('viewPayroll').classList.remove('hidden');
+        document.getElementById('viewAttendance').classList.add('hidden');
+        document.getElementById('viewEmployees').classList.add('hidden');
+      });
+
+      document.getElementById('deductionType').addEventListener('change', function () {
+        var quantity = document.getElementById('deductionQuantity');
+        if (this.value === 'hours') {
+          quantity.min = '0.25';
+          quantity.step = '0.25';
+          quantity.value = '1';
+          quantity.placeholder = 'الساعات';
+          quantity.setAttribute('aria-label', 'عدد الساعات');
+        } else {
+          quantity.min = '1';
+          quantity.step = '1';
+          quantity.value = '1';
+          quantity.placeholder = 'أنصاف الأيام';
+          quantity.setAttribute('aria-label', 'عدد أنصاف الأيام');
+        }
+      });
+
+      document.getElementById('payrollDeductionForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var employeeId = document.getElementById('deductionEmployee').value;
+        var type = document.getElementById('deductionType').value;
+        var quantity = Number(document.getElementById('deductionQuantity').value);
+        var minQuantity = type === 'hours' ? 0.25 : 1;
+        if (!employeeId || !Number.isFinite(quantity) || quantity < minQuantity) {
+          showToast('اختر الموظف وأدخل كمية خصم صحيحة');
+          return;
+        }
+        if (type === 'hours') {
+          var selectedEmployee = state.employees.find(function (emp) { return emp.id === employeeId; });
+          if (!selectedEmployee || getEmployeeWorkHours(selectedEmployee) === 0) {
+            showToast('حدد ساعات الدوام اليومية للموظف أولاً من بيانات الموظف');
+            return;
+          }
+        }
+
+        var ym = formatYearMonth(state.year, state.month);
+        getPayrollDeductions(ym).push({
+          id: 'ded_' + Date.now(),
+          employeeId: employeeId,
+          type: type,
+          quantity: quantity,
+          note: document.getElementById('deductionNote').value.trim()
+        });
+        saveData();
+        document.getElementById('deductionNote').value = '';
+        renderAll();
+        showToast('تمت إضافة الخصم إلى كشف هذا الشهر');
+      });
+
+      document.getElementById('deductionsTable').addEventListener('click', function (e) {
+        var deleteBtn = e.target.closest('[data-delete-deduction]');
+        if (!deleteBtn) return;
+        var ym = formatYearMonth(state.year, state.month);
+        var deductionId = deleteBtn.getAttribute('data-delete-deduction');
+        state.payroll[ym] = getPayrollDeductions(ym).filter(function (item) {
+          return item.id !== deductionId;
+        });
+        saveData();
+        renderAll();
+        showToast('تم حذف الخصم');
       });
 
       document.getElementById('selectMonth').addEventListener('change', function () {
@@ -1771,6 +2106,8 @@
           name: name,
           role: document.getElementById('empRoleField').value.trim(),
           phone: document.getElementById('empPhoneField').value.trim(),
+          salary: Number(document.getElementById('empSalaryField').value),
+          workHours: Number(document.getElementById('empWorkHoursField').value),
           status: document.getElementById('empStatusField').value,
           joinDate: document.getElementById('empJoinDateField').value,
           endDate: document.getElementById('empStatusField').value === 'ended'
@@ -1816,10 +2153,15 @@
         state.employees = state.employees.filter(function (e) {
           return e.id !== pendingDeleteId;
         });
-        var yms = Object.keys(state.attendance);
+        var yms = Object.keys(state.attendance).concat(Object.keys(state.payroll));
         for (var i = 0; i < yms.length; i++) {
           if (state.attendance[yms[i]]) {
             delete state.attendance[yms[i]][pendingDeleteId];
+          }
+          if (Array.isArray(state.payroll[yms[i]])) {
+            state.payroll[yms[i]] = state.payroll[yms[i]].filter(function (item) {
+              return item.employeeId !== pendingDeleteId;
+            });
           }
         }
         pendingDeleteId = null;
@@ -1832,6 +2174,7 @@
 
       // Export & Backup
       document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+      document.getElementById('btnExportPayroll').addEventListener('click', exportPayrollCsv);
       document.getElementById('btnBackupJson').addEventListener('click', exportBackupJson);
 
       document.getElementById('btnRestoreJson').addEventListener('click', function () {
@@ -1851,6 +2194,9 @@
             }
             state.employees = parsed.employees;
             state.attendance = parsed.attendance || {};
+            state.payroll = parsed.payroll && typeof parsed.payroll === 'object' && !Array.isArray(parsed.payroll)
+              ? parsed.payroll
+              : {};
             saveData();
             renderAll();
             showToast('تمت استعادة البيانات بنجاح');
